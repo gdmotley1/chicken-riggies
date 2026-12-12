@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chicken riggies Christmas dinner</title>
-<meta name="claude:search" content="An interactive Christmas-themed cooking companion for Utica-style chicken riggies: a grocery checklist, a prep station, a step-by-step cook mode with built-in kitchen timers and chimes, and a dinner-is-served finale. Illustrated characters (a rigatoni in a Santa hat, a tomato nonna and a cherry pepper elf) give tips and react to taps. The chicken amount and spice level change every amount, with snow and twinkling lights on a deep green header.">
+<meta name="claude:search" content="An interactive Christmas-themed cooking companion for Utica-style chicken riggies: a grocery checklist, a prep station, a step-by-step cook mode with built-in kitchen timers and chimes, and a dinner-is-served finale. Christmas sounds (sleigh bells, glockenspiel, carols on bells) play on taps and timers. Illustrated characters (a rigatoni in a Santa hat, a tomato nonna and a cherry pepper elf) give tips and react to taps. The chicken amount and spice level change every amount, with snow and twinkling lights on a deep green header.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -206,6 +206,7 @@ input[type=checkbox]:active{transform:scale(.88)}
   <p>Creamy, spicy, Utica style. A Christmas dinner for <span id="feeds">3 to 4</span> in about an hour.</p>
   <div class="ctl">
    <div><span>Chicken</span><div class="seg" id="serv"><button type="button" data-v="1">1 lb</button><button type="button" data-v="1.5">1½ lb</button><button type="button" data-v="2">2 lb</button></div></div>
+   <div><span>Sound</span><div class="seg" id="snd"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
    <div><span>Heat</span><div class="seg hot" id="spice"><button type="button" data-v="mild">Mild</button><button type="button" data-v="med">Medium</button><button type="button" data-v="hot">Utica hot</button></div></div>
   </div>
  </div>
@@ -430,16 +431,56 @@ ${tubes.map(tube).join("")}${chick}${strips}${basil}${cheese}
 
 /* ---------- sparkles + sound ---------- */
 const sparkle=(x,y)=>{for(let i=0;i<9;i++){const s=document.createElement("span");s.className="spark";const a=Math.PI*2*i/9,d=34+Math.random()*24;s.style.cssText=`left:${x}px;top:${y}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;s.innerHTML=`<svg viewBox="0 0 10 10"><path d="M5 0L6.2 3.8 10 5 6.2 6.2 5 10 3.8 6.2 0 5 3.8 3.8Z" fill="${["#f2b84b","#d0312a","#3aa76a"][i%3]}"/></svg>`;document.body.appendChild(s);setTimeout(()=>s.remove(),750)}};
-let ac=null;const actx=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}return ac};
-document.addEventListener("pointerdown",actx,{once:true});
-const note=(f,t,d=.35,v=.18,type="sine")=>{const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+t);g.gain.linearRampToValueAtTime(v,a.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+d);o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+d+.05)};
-const ding=()=>{[1319,1568,2093].forEach((f,i)=>{note(f,i*.16,.9,.16);note(f*2,i*.16,.4,.04,"triangle")})};
-const pop=()=>note(880+Math.random()*300,0,.15,.08,"triangle");
-const jingle=()=>{const E=659,G=784,C=523,D=587,F=698;const s=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2]];let t=0;const b=.2;s.forEach(([f,l])=>{note(f,t,l*b+.15,.16,"triangle");note(f*2,t,.25,.03);t+=l*b});for(let i=0;i<16;i++)note(2637+((i%2)*200),i*b*2,.08,.025,"square")};
+/* ---------- Christmas sound kit (all synthesized, no files) ---------- */
+let ac=null,bus=null,abus=null,nbuf=null;
+const actx=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.9;const comp=ac.createDynamicsCompressor();bus.connect(comp).connect(ac.destination);
+nbuf=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+if(ac.state!=="running")ac.resume()}catch(e){}return ac};
+/* iPad only lets sound start inside a tap, so unlock on every touch until it's running */
+for(const ev of ["pointerdown","touchend","click"])document.addEventListener(ev,()=>{if(!ac||ac.state!=="running")actx()},{passive:true});
+const on=()=>!st.mute&&actx();
+const out=()=>abus||bus;
+const tone=(f,t,d,v,type="sine",dest)=>{const a=ac,o=a.createOscillator(),g=a.createGain(),T=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,T);g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.006);g.gain.exponentialRampToValueAtTime(.0008,T+d);o.connect(g).connect(dest||bus);o.start(T);o.stop(T+d+.05)};
+/* glockenspiel: bright, short */
+const glock=(f,t=0,v=.22,dest)=>{tone(f,t,1.1,v,"sine",dest);tone(f*2.76,t,.35,v*.28,"sine",dest);tone(f*5.4,t,.12,v*.12,"sine",dest)};
+/* church / handbell: inharmonic partials, long ring */
+const bell=(f,t=0,v=.26,dest)=>{[[1,1,2.6],[2,.55,1.8],[2.4,.35,1.4],[3,.3,1],[4.2,.18,.7],[5.4,.1,.5],[.5,.35,3]].forEach(([r,g,d])=>tone(f*r,t,d,v*g,"sine",dest))};
+/* sleigh bells: shaken bursts of filtered noise plus tiny tinks */
+const sleigh=(t=0,dur=.5,v=.5,dest)=>{const a=ac;let x=0;while(x<dur){const T=a.currentTime+t+x,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;bp.type="bandpass";bp.frequency.value=6500+Math.random()*3500;bp.Q.value=4;const vv=v*(.5+Math.random()*.5)*(1-x/dur*.6);g.gain.setValueAtTime(vv,T);g.gain.exponentialRampToValueAtTime(.001,T+.07);s.connect(bp).connect(g).connect(dest||bus);s.start(T,Math.random()*1.2,.09);if(Math.random()<.5)tone(4200+Math.random()*2600,t+x,.09,v*.06,"sine",dest);x+=.028+Math.random()*.035}};
+const sizzle=(t=0,dur=.6,v=.25)=>{const a=ac,T=a.currentTime+t,s=a.createBufferSource(),hp=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;hp.type="highpass";hp.frequency.value=2800;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.05);g.gain.exponentialRampToValueAtTime(.001,T+dur);s.connect(hp).connect(g).connect(bus);s.start(T,0,dur+.1)};
+const slide=(f1,f2,t,d,v,type="sine")=>{const a=ac,T=a.currentTime+t,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,T);o.frequency.exponentialRampToValueAtTime(f2,T+d*.6);g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g).connect(bus);o.start(T);o.stop(T+d+.05)};
+const N={C5:523,D5:587,E5:659,F5:698,Fs5:740,G5:784,A5:880,B5:988,C6:1047,D6:1175,E6:1319,G6:1568};
+const SCALE=[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6,N.G6];
+let combo=0,comboT=0;
+const sfx={
+check(){if(!on())return;const now=Date.now();combo=now-comboT<2500?combo+1:0;comboT=now;sleigh(0,.32,.32);glock(SCALE[Math.min(combo,SCALE.length-1)],.02,.2)},
+uncheck(){if(!on())return;glock(N.C5/2,0,.12)},
+tab(){if(!on())return;glock(N.G5,0,.13);glock(N.C6,.07,.11)},
+tap(){if(!on())return;glock(N.E6,0,.1)},
+step(){if(!on())return;[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>glock(f,i*.08,.18));sleigh(.05,.45,.3)},
+timerStart(){if(!on())return;bell(N.G5,0,.14);bell(N.C6,.14,.14);sleigh(.1,.3,.22)},
+warn(){if(!on())return;bell(N.E5,0,.2);bell(N.E5,.35,.16)},
+rino(){if(!on())return;slide(180,620,0,.35,.25,"triangle");slide(620,300,.3,.3,.12,"triangle")},
+nonna(){if(!on())return;bell(N.C5,0,.22);bell(392,.45,.22)},
+pepe(){if(!on())return;sizzle(0,st.spice==="hot"?1:.4,st.spice==="hot"?.35:.18);slide(900,1500,.05,.18,.12,"square")},
+spice(v){if(!on())return;if(v==="hot"){sizzle(0,1.2,.4);slide(200,900,0,.6,.12,"sawtooth")}else if(v==="med"){sizzle(0,.5,.2);glock(N.G5,0,.14)}else glock(N.C6,0,.14)},
+reset(){if(!on())return;[N.C6,N.A5,N.G5,N.E5,N.C5].forEach((f,i)=>glock(f,i*.06,.14))}};
+const MEL={
+jingle:[[N.E5,1],[N.E5,1],[N.E5,2],[N.E5,1],[N.E5,1],[N.E5,2],[N.E5,1],[N.G5,1],[N.C5,1.5],[N.D5,.5],[N.E5,4]],
+wish:[[N.D5,1],[N.G5,1],[N.G5,.5],[N.A5,.5],[N.G5,.5],[N.Fs5,.5],[N.E5,1],[N.E5,1],[N.E5,1],[N.A5,1],[N.A5,.5],[N.B5,.5],[N.A5,.5],[N.G5,.5],[N.Fs5,1],[N.D5,2]],
+deck:[[N.G5,1.5],[N.F5,.5],[N.E5,1],[N.D5,1],[N.C5,1],[N.D5,1],[N.E5,1],[N.C5,1],[N.D5,.5],[N.E5,.5],[N.F5,.5],[N.D5,.5],[N.E5,1.5],[N.D5,.5],[N.C5,1],[392,1],[N.C5,2]]};
+const playMel=(m,beat=.22,v=.26,dest)=>{let t=0;for(const [f,l] of m){bell(f,t,v,dest);glock(f*2,t,v*.25,dest);t+=l*beat}for(let x=0;x<t;x+=beat*2)sleigh(x,.14,.28,dest);return t};
+const jingle=()=>{if(!on())return;playMel(MEL.jingle.concat([[N.F5,1],[N.F5,1],[N.F5,1.5],[N.F5,.5],[N.F5,1],[N.E5,1],[N.E5,1],[N.E5,.5],[N.E5,.5],[N.E5,1],[N.D5,1],[N.D5,1],[N.E5,1],[N.D5,2],[N.G5,2]]),.2,.24)};
+/* alarm: a carol on bells and sleigh bells, looping until "Got it" */
+let ringing=null;
+const tune={Chicken:"deck",Rigatoni:"jingle","Garlic bread":"wish",Broil:"jingle","Sauce simmer":"wish","Peppers & onion":"deck",Garlic:"jingle"};
+const stopAlarm=()=>{clearTimeout(ringing);ringing=null;if(abus&&ac){const g=abus;g.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>g.disconnect(),400)}abus=null};
+const ring=label=>{stopAlarm();if(!on())return;abus=ac.createGain();abus.gain.value=1;abus.connect(bus);let n=0;const loop=()=>{if(!abus||n++>=12)return stopAlarm();sleigh(0,.9,.55,abus);bell(N.C6,0,.3,abus);bell(N.G5,.25,.3,abus);const len=playMel(MEL[tune[label]||"jingle"],.2,.3,abus);ringing=setTimeout(loop,(len+1.6)*1000)};
+ringing=setTimeout(loop,0)};
 
 /* ---------- helper bubbles ---------- */
 const helper=(who,text,size)=>`${CH[who]().replace("<svg",`<svg style="width:${size}px"`)}<div class="bub"><b>${NAMES[who]}</b>${esc(text)}</div>`;
-document.addEventListener("click",e=>{const c=e.target.closest(".ch");if(!c)return;c.classList.remove("hop");void c.getBoundingClientRect();c.classList.add("hop");pop();
+document.addEventListener("click",e=>{const c=e.target.closest(".ch");if(!c)return;c.classList.remove("hop");void c.getBoundingClientRect();c.classList.add("hop");sfx[c.dataset.who]&&sfx[c.dataset.who]();
 const who=c.dataset.who;let list=quips[who];if(typeof list==="function")list=list();const line=list[Math.floor(Math.random()*list.length)];
 const bub=c.parentElement.querySelector(".bub");if(bub){bub.innerHTML=`<b>${NAMES[who]}</b>${esc(line)}`}else{const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+20)}});
 
@@ -484,36 +525,36 @@ return`<div class="tm${done?" done":""}"><svg viewBox="0 0 54 54"><circle cx="27
 /* ---------- timers ---------- */
 let wakeLock=null;
 const askWake=async()=>{try{if(navigator.wakeLock&&!wakeLock){wakeLock=await navigator.wakeLock.request("screen");$("wake").textContent="Screen will stay awake while you cook.";wakeLock.addEventListener("release",()=>{wakeLock=null})}}catch(e){$("wake").textContent="Tip: set the iPad's Auto-Lock to Never while you cook so the screen stays on."}};
-const addTimer=(label,mn)=>{st.timers=st.timers.filter(t=>t.label!==label);st.timers.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),label,dur:mn*60000,end:Date.now()+mn*60000,fired:false});save();askWake();renderCook()};
-let ringing=null;
+const addTimer=(label,mn)=>{st.timers=st.timers.filter(t=>t.label!==label);st.timers.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),label,dur:mn*60000,end:Date.now()+mn*60000,fired:false});sfx.timerStart();save();askWake();renderCook()};
 const alarm=t=>{const msgs={Chicken:"Chicken batch is done. Check it's 165°F inside, then onto a plate. Second batch? Start the timer again.",Rigatoni:"Pasta's ready. Scoop out a mug of pasta water, drain, and go to the last step.","Garlic bread":"Bread's golden. Broil 1 minute if you want more color.",Broil:"Pull the bread now before it burns!","Sauce simmer":"Taste the sauce. Keep it on low while the pasta finishes.","Peppers & onion":"Peppers and onion should be soft. Time for garlic.",Garlic:"Garlic's fragrant. Tomatoes in!"};
 $("aT").textContent=`${t.label} is ready`;$("aP").textContent=msgs[t.label]||"Timer's done!";
-$("aArt").innerHTML=(t.label==="Rigatoni"||t.label==="Garlic bread"||t.label==="Broil"?rino:nonna)();$("alarm").hidden=false;ding();
-let n=0;clearInterval(ringing);ringing=setInterval(()=>{if(++n>5)return clearInterval(ringing);ding()},3500)};
-$("aOk").addEventListener("click",()=>{$("alarm").hidden=true;clearInterval(ringing)});
-setInterval(()=>{let ch=false;for(const t of st.timers){if(t.left==null&&!t.fired&&t.end<=Date.now()){t.fired=true;ch=true;alarm(t)}}if(ch)save();if(st.timers.length)renderTimers()},250);
+$("aArt").innerHTML=(t.label==="Rigatoni"||t.label==="Garlic bread"||t.label==="Broil"?rino:nonna)();$("alarm").hidden=false;ring(t.label)};
+$("aOk").addEventListener("click",()=>{$("alarm").hidden=true;stopAlarm()});
+setInterval(()=>{let ch=false;for(const t of st.timers){if(t.left==null&&!t.fired&&t.end<=Date.now()){t.fired=true;ch=true;alarm(t)}else if(t.left==null&&!t.fired&&!t.warned&&t.dur>=180000&&t.end-Date.now()<=60000){t.warned=true;ch=true;sfx.warn()}}if(ch)save();if(st.timers.length)renderTimers()},250);
 $("tmList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.x||b.dataset.p||b.dataset.add;const t=st.timers.find(x=>x.id===id);if(!t)return;
-if(b.dataset.x){st.timers=st.timers.filter(x=>x!==t)}else if(b.dataset.add){if(t.left!=null)t.left+=60000;else t.end+=60000;t.dur+=60000}
+if(b.dataset.x){st.timers=st.timers.filter(x=>x!==t)}else if(b.dataset.add){if(t.left!=null)t.left+=60000;else t.end+=60000;t.dur+=60000;t.warned=false}
 else if(t.left!=null){t.end=Date.now()+t.left;t.left=null}else{t.left=t.end-Date.now()}
-save();renderCook()});
+sfx.tap();save();renderCook()});
 
 /* ---------- events ---------- */
 document.addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;
 if(c.dataset.k==="shop"){shop[c.id]=c.checked;updShop()}else{st.prep[c.id]=c.checked;updPrep()}
-save();if(c.checked){const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2);pop()}});
-$("resetShop").addEventListener("click",()=>{for(const k in shop)delete shop[k];save();renderShop()});
-const segs=()=>{for(const b of $("serv").children)b.setAttribute("aria-pressed",+b.dataset.v===+st.m);for(const b of $("spice").children)b.setAttribute("aria-pressed",b.dataset.v===st.spice);document.documentElement.dataset.spice=st.spice};
-$("serv").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.m=+b.dataset.v;save();all()});
-$("spice").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.spice=b.dataset.v;save();all();document.querySelectorAll("#cast .pepe").forEach(p=>{p.classList.remove("hop");void p.getBoundingClientRect();p.classList.add("hop")});pop()});
+save();if(c.checked){const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2);sfx.check()}else sfx.uncheck()});
+$("resetShop").addEventListener("click",()=>{sfx.reset();for(const k in shop)delete shop[k];save();renderShop()});
+const segs=()=>{for(const b of $("serv").children)b.setAttribute("aria-pressed",+b.dataset.v===+st.m);for(const b of $("spice").children)b.setAttribute("aria-pressed",b.dataset.v===st.spice);document.documentElement.dataset.spice=st.spice;for(const b of $("snd").children)b.setAttribute("aria-pressed",(b.dataset.v==="off")===!!st.mute)};
+$("snd").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.mute=b.dataset.v==="off";if(st.mute)stopAlarm();save();segs();sfx.step()});
+document.querySelector("nav").addEventListener("click",e=>{if(e.target.closest("a"))sfx.tab()});
+$("serv").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sfx.tab();st.m=+b.dataset.v;save();all()});
+$("spice").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.spice=b.dataset.v;save();all();document.querySelectorAll("#cast .pepe").forEach(p=>{p.classList.remove("hop");void p.getBoundingClientRect();p.classList.add("hop")});sfx.spice(st.spice)});
 const go=i=>{const n=steps().length;st.step=Math.max(0,Math.min(n-1,i));save();renderCook();$("step").scrollIntoView({block:"nearest",behavior:"smooth"})};
 $("v-cook").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-if(b.dataset.step)go(+b.dataset.step);
+if(b.dataset.step){sfx.tap();go(+b.dataset.step)}
 else if(b.dataset.tl){if(!b.classList.contains("on"))addTimer(b.dataset.tl,+b.dataset.tm)}
-else if(b.id==="back")go(st.step-1);
-else if(b.id==="fwd"){st.done[st.step]=true;const r=b.getBoundingClientRect();sparkle(r.left+r.width/2,r.top);pop();if(st.step>=steps().length-1){save();location.hash="dinner"}else go(st.step+1)}});
+else if(b.id==="back"){sfx.tap();go(st.step-1)}
+else if(b.id==="fwd"){st.done[st.step]=true;const r=b.getBoundingClientRect();sparkle(r.left+r.width/2,r.top);if(st.step>=steps().length-1){jingle();save();location.hash="dinner"}else{sfx.step();go(st.step+1)}}});
 {let x0=null;const el=$("step");el.addEventListener("pointerdown",e=>{x0=e.clientX});el.addEventListener("pointerup",e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>90)go(st.step+(dx<0?1:-1))})}
 $("jingle").addEventListener("click",()=>{jingle();document.querySelectorAll("#cast2 .ch").forEach((c,i)=>setTimeout(()=>{c.classList.remove("hop");void c.getBoundingClientRect();c.classList.add("hop")},i*180))});
-$("again").addEventListener("click",()=>{st.prep={};st.done={};st.step=0;st.timers=[];save();all();location.hash="prep"});
+$("again").addEventListener("click",()=>{sfx.reset();st.prep={};st.done={};st.step=0;st.timers=[];save();all();location.hash="prep"});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&st.view==="cook"&&st.timers.length)askWake()});
 
 /* ---------- views ---------- */
