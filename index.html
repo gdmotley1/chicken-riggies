@@ -258,7 +258,7 @@ input[type=checkbox]:active{transform:scale(.88)}
 <main class="wrap">
 <section id="v-shop">
  <div class="sh">
-  <div><h2>Grocery run</h2><p>Grouped by store section. Tap to cross things off.</p>
+  <div><h2>Grocery run</h2><p>Grouped by store section. Tap to cross things off, and listen for the song.</p>
    <div class="meter"><i id="mShop"></i></div></div>
   <div class="helper" id="hShop"></div>
  </div>
@@ -381,7 +381,7 @@ const CH={rino,nonna,pepe};
 const NAMES={rino:"Rino",nonna:"Nonna Pomodoro",pepe:"Pepe"};
 
 /* ---------- state ---------- */
-const K1="riggies-list-v1",K2="riggies-v2";
+const K1="riggies-list-v2",K2="riggies-v2";
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
 const shop=load(K1);
 const st=Object.assign({m:1.5,spice:"med",prep:{},step:0,done:{},timers:[],view:"shop"},load(K2));
@@ -497,7 +497,10 @@ const slide=(f1,f2,t,d,v,type="sine")=>{const a=ac,T=a.currentTime+t,o=a.createO
 const N={C5:523,D5:587,E5:659,F5:698,Fs5:740,G5:784,A5:880,B5:988,C6:1047,D6:1175,E6:1319,G6:1568};
 const SCALE=[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6,N.G6];
 let combo=0,comboT=0;
+/* grocery list plays Jingle Bells, one note per tap. [note, 1 = long note gets a sleigh shake, 2 = the big finish] */
+const JB=(()=>{const E=659,G=784,C=523,D=587,F=698;return[[E],[E],[E,1],[E],[E],[E,1],[E],[G],[C],[D],[E,1],[F],[F],[F],[F],[F],[E],[E],[E],[E],[E],[D],[D],[E],[D,1],[G,1],[E],[E],[E,1],[E],[E],[E,1],[E],[G],[C],[D],[E,1],[F],[F],[F],[F],[F],[E],[E],[E],[E],[G],[G],[F],[D],[C,2]]})();
 const sfx={
+song(){const i=(st.songI||0)%JB.length,[f,acc]=JB[i];st.songI=i+1;if(!on())return;bell(f,0,.26);glock(f*2,0,.07);if(acc===1)sleigh(.02,.5,.34);if(acc===2){[523,659,784,1047].forEach((n,k)=>bell(n,.35+k*.09,.16));sleigh(.2,1.4,.45)}},
 check(){if(!on())return;const now=Date.now();combo=now-comboT<2500?combo+1:0;comboT=now;sleigh(0,.32,.32);glock(SCALE[Math.min(combo,SCALE.length-1)],.02,.2)},
 uncheck(){if(!on())return;glock(N.C5/2,0,.12)},
 tab(){if(!on())return;glock(N.G5,0,.13);glock(N.C6,.07,.11)},
@@ -536,7 +539,7 @@ $("shopList").innerHTML=shopData().map(([sec,items])=>`<div class="card aisle"><
 updShop()};
 const updShop=()=>{const tot=shopTotal(),n=Object.keys(shop).filter(k=>shop[k]).length,left=tot-n;
 $("nShop").textContent=left?`${left} to get`:"All set";$("mShop").style.width=`${n/tot*100}%`;
-$("hShop").innerHTML=helper("nonna",left?`${left} of ${tot} still to grab. Get the HOT cherry peppers, not the sweet ones!`:"Everything's in the cart. Bravo! On to the prep station.",96)};
+$("hShop").innerHTML=helper("nonna",left?left===tot?"Already shopped? Tap down the list, one item at a time, and listen. Each tap plays the next note of a song.":`${left} of ${tot} still to grab. Get the HOT cherry peppers, not the sweet ones!`:"Everything's in the cart. Bravo! On to the prep station.",96)};
 
 /* ---------- render: prep ---------- */
 const renderPrep=()=>{
@@ -584,8 +587,8 @@ sfx.tap();save();renderCook()});
 /* ---------- events ---------- */
 document.addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;
 if(c.dataset.k==="shop"){shop[c.id]=c.checked;updShop()}else{st.prep[c.id]=c.checked;updPrep()}
-save();if(c.checked){const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2);sfx.check()}else sfx.uncheck()});
-$("resetShop").addEventListener("click",()=>{sfx.reset();for(const k in shop)delete shop[k];save();renderShop()});
+if(c.dataset.k==="shop")sfx.song();else if(c.checked)sfx.check();else sfx.uncheck();save();if(c.checked){const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2)}});
+$("resetShop").addEventListener("click",()=>{sfx.reset();st.songI=0;for(const k in shop)delete shop[k];save();renderShop()});
 const segs=()=>{for(const b of $("serv").children)b.setAttribute("aria-pressed",+b.dataset.v===+st.m);for(const b of $("spice").children)b.setAttribute("aria-pressed",b.dataset.v===st.spice);document.documentElement.dataset.spice=st.spice;for(const b of $("snd").children)b.setAttribute("aria-pressed",(b.dataset.v==="off")===!!st.mute)};
 $("snd").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.mute=b.dataset.v==="off";if(st.mute)stopAlarm();save();segs();sfx.step()});
 document.querySelector("nav").addEventListener("click",e=>{if(e.target.closest("a"))sfx.tab()});
