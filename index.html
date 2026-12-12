@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chicken riggies Christmas dinner</title>
-<meta name="claude:search" content="An interactive Christmas-themed cooking companion for Utica-style chicken riggies: a grocery checklist, a prep station, a step-by-step cook mode with built-in kitchen timers and chimes, and a dinner-is-served finale. Illustrated characters (a rigatoni in a Santa hat, a tomato nonna and a cherry pepper elf) give tips and react to taps. Servings and spice level change every amount, with snow and twinkling lights on a deep green header.">
+<meta name="claude:search" content="An interactive Christmas-themed cooking companion for Utica-style chicken riggies: a grocery checklist, a prep station, a step-by-step cook mode with built-in kitchen timers and chimes, and a dinner-is-served finale. Illustrated characters (a rigatoni in a Santa hat, a tomato nonna and a cherry pepper elf) give tips and react to taps. The chicken amount and spice level change every amount, with snow and twinkling lights on a deep green header.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -203,9 +203,9 @@ input[type=checkbox]:active{transform:scale(.88)}
 <div class="wrap hero">
  <div>
   <h1>Chicken riggies</h1>
-  <p>Creamy, spicy, Utica style. A Christmas dinner in about 50 minutes.</p>
+  <p>Creamy, spicy, Utica style. A Christmas dinner for <span id="feeds">3 to 4</span> in about 50 minutes.</p>
   <div class="ctl">
-   <div><span>Serves</span><div class="seg" id="serv"><button type="button" data-v="1">2</button><button type="button" data-v="2">4</button></div></div>
+   <div><span>Chicken</span><div class="seg" id="serv"><button type="button" data-v="1">1 lb</button><button type="button" data-v="1.5">1½ lb</button><button type="button" data-v="2">2 lb</button></div></div>
    <div><span>Heat</span><div class="seg hot" id="spice"><button type="button" data-v="mild">Mild</button><button type="button" data-v="med">Medium</button><button type="button" data-v="hot">Utica hot</button></div></div>
   </div>
  </div>
@@ -340,7 +340,8 @@ const NAMES={rino:"Rino",nonna:"Nonna Pomodoro",pepe:"Pepe"};
 const K1="riggies-list-v1",K2="riggies-v2";
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
 const shop=load(K1);
-const st=Object.assign({m:1,spice:"med",prep:{},step:0,done:{},timers:[],view:"shop"},load(K2));
+const st=Object.assign({m:1.5,spice:"med",prep:{},step:0,done:{},timers:[],view:"shop"},load(K2));
+if(!st.v3){st.m=1.5;st.v3=1}
 const save=()=>{try{localStorage.setItem(K1,JSON.stringify(shop));localStorage.setItem(K2,JSON.stringify(st))}catch(e){}};
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const $=id=>document.getElementById(id);
@@ -348,50 +349,57 @@ const FR={.25:"¼",.5:"½",.75:"¾"};
 const q=n=>{const w=Math.floor(n),f=+(n-w).toFixed(2);return((w||"")+(FR[f]||""))||"0"};
 
 /* ---------- recipe data ---------- */
-const sp=()=>({mild:[2,1],med:[3,1],hot:[5,2]})[st.spice];
-const flakes=()=>({mild:["a pinch","a big pinch"],med:["¼ tsp","½ tsp"],hot:["½ tsp","1 tsp"]})[st.spice][st.m-1];
-const two=(a,b)=>st.m===1?a:b;
-const shopData=()=>[
-["Meat counter",[["c1",two("Boneless skinless chicken thighs, ~1 lb","Boneless skinless chicken thighs, ~2 lb"),"GreenWise or Springer Mountain Farms. Thighs stay juicier than breasts when roasted."]]],
-["Produce",[["p1",two("Red bell pepper, 1","Red bell peppers, 2"),"Pick a firm, glossy one"],["p2","Yellow onion, 1",two("You'll use half","You'll use all of it")],["p3","Garlic, 1 head",two("Need 3 cloves","Need 6 cloves")],["p4",two("Fresh basil, small clamshell","Fresh basil, large clamshell"),"Near the other fresh herbs"]]],
-["Pasta & canned",[["a1","Rigatoni, 1 lb box",two("De Cecco or Rao's. Bronze-cut grips the sauce. You'll use half.","De Cecco or Rao's. Bronze-cut grips the sauce. You'll use the whole box.")],["a2","Crushed tomatoes, 28 oz can",two("Cento San Marzano style or Mutti. You'll use about half.","Cento San Marzano style or Mutti. You'll use the whole can.")]]],
-["Pickles & olives aisle",[["k1","Hot cherry peppers, 16 oz jar","Mezzetta (get HOT, not sweet). B&G is a fine backup. The key ingredient."]]],
-["Dairy & deli cheese",[["d1","Heavy cream, half pint",two("You'll use about half","You'll use all of it")],["d2","Pecorino Romano wedge","Locatelli, or Parmigiano Reggiano. Grate it yourself, skip pre-shredded."]]],
-["Bakery",[["b1",two("Italian bread or baguette","Italian bread or baguette, 1 big loaf"),"For garlic bread"]]],
-["Pantry check (grab if you're out)",[["x1","Butter","Kerrygold or Land O'Lakes"],["x2","Olive oil","Any extra virgin"],["x3","Red pepper flakes","Spice aisle"],["x4","Kosher salt & black pepper","Diamond Crystal or Morton kosher"]]]];
-const ings=()=>{const m=st.m,[P,B]=sp();return[
-["Chicken thighs",`${q(m)} lb`,"boneless, skinless"],
-["Rigatoni",`${q(.5*m)} lb`,two("half the box","the whole box")],
-["Hot cherry peppers",`${P*m}`,"seeded and chopped"],
-["Cherry pepper brine",`${B*m} Tbsp`,"straight from the jar"],
-["Crushed tomatoes",two("1¾ cups","28 oz"),two("half the can","the whole can")],
-["Heavy cream",`${q(.5*m)} cup`,""],
-["Pecorino Romano",`${q(.75*m)} cup`,"freshly grated"],
-["Red bell pepper",`${m}`,"thin strips"],
-["Yellow onion",`${q(.5*m)}`,"diced"],
-["Garlic",`${3*m} cloves`,`${2*m} for sauce, ${m} for bread`],
-["Butter",`${5*m} Tbsp`,`${2*m} for sauce, ${3*m} for bread`],
-["Olive oil",`${2*m} Tbsp`,""],
+/* Amounts per chicken size. 1.5 lb is tonight's batch. */
+const SZ={
+"1":{lb:"1",feeds:"2",pasta:"½ lb",pastaNote:"half the box",tom:"1¾ cups",tomNote:"half the can",cream:"½ cup",pec:"¾ cup",pecSauce:"½ cup",bell:"1",bellNote:"thin strips",onion:"½",onionNote:"diced, wrap the rest",gS:2,gB:1,butS:2,butB:3,oil:1,salt:"½ tsp",basil:"a handful",bread:"half a loaf",sear:7,batches:"one batch",pep:[2,3,5],brine:["1","1","2"],flakes:["a pinch","¼ tsp","½ tsp"]},
+"1.5":{lb:"1½",feeds:"3 to 4",pasta:"¾ lb",pastaNote:"three-quarters of the box",tom:"2½ cups",tomNote:"about ¾ of the can",cream:"¾ cup",pec:"1¼ cups",pecSauce:"¾ cup",bell:"2",bellNote:"1 green + 1 yellow, thin strips",onion:"1",onionNote:"the whole onion, diced",gS:5,gB:2,butS:3,butB:4,oil:1.5,salt:"¾ tsp",basil:"a big handful",bread:"1 loaf",sear:7,batches:"two batches",pep:[3,5,8],brine:["1½","2","3"],flakes:["a pinch","½ tsp","¾ tsp"]},
+"2":{lb:"2",feeds:"4",pasta:"1 lb",pastaNote:"the whole box",tom:"28 oz",tomNote:"the whole can",cream:"1 cup",pec:"1½ cups",pecSauce:"1 cup",bell:"2",bellNote:"thin strips",onion:"1",onionNote:"diced",gS:6,gB:2,butS:4,butB:5,oil:2,salt:"1 tsp",basil:"2 handfuls",bread:"1 big loaf",sear:7,batches:"two batches",pep:[4,6,10],brine:["2","2","4"],flakes:["a big pinch","½ tsp","1 tsp"]}};
+const Z=()=>SZ[String(st.m)]||SZ["1.5"];
+const si=()=>({mild:0,med:1,hot:2})[st.spice];
+const sp=()=>[Z().pep[si()],Z().brine[si()]];
+const flakes=()=>Z().flakes[si()];
+const oil=n=>({1:"1",1.5:"1½",2:"2",3:"3",4:"4"})[n]||String(n);
+const shopData=()=>{const z=Z();return[
+["Meat counter",[["c1",`Boneless skinless chicken thighs, ~${z.lb} lb`,"GreenWise or Springer Mountain Farms. Thighs stay juicy and tender when seared."]]],
+["Produce",[["p1",st.m==1?"Bell pepper, 1":"Bell peppers, 2",st.m==1.5?"Using your green and yellow ones":"Any color, firm and glossy"],["p2","Yellow onion, 1",st.m==1?"You'll use half":"You'll use all of it"],["p3","Garlic, 1 head",`Need ${z.gS+z.gB} cloves`],["p4","Fresh basil, clamshell","Near the other fresh herbs"]]],
+["Pasta & canned",[["a1","Rigatoni, 1 lb box",`De Cecco or Rao's. Bronze-cut grips the sauce. You'll use ${z.pastaNote}.`],["a2","Crushed tomatoes, 28 oz can",`Cento San Marzano style or Mutti. You'll use ${z.tomNote}.`]]],
+["Pickles & olives aisle",[["k1","Hot cherry peppers, 16 oz jar",`Mezzetta (get HOT, not sweet). You'll use about ${sp()[0]} on this heat level.`]]],
+["Dairy & deli cheese",[["d1","Heavy cream, half pint",`You'll use ${z.cream}`],["d2","Pecorino Romano wedge","Locatelli, or Parmigiano Reggiano. Grate it yourself, skip pre-shredded."]]],
+["Bakery",[["b1","Italian bread or baguette","For garlic bread"]]],
+["Pantry check (grab if you're out)",[["x1","Butter","Kerrygold or Land O'Lakes"],["x2","Olive oil","Any extra virgin"],["x3","Red pepper flakes","Spice aisle"],["x4","Kosher salt & black pepper","Diamond Crystal or Morton kosher"]]]]};
+const ings=()=>{const z=Z(),[P,B]=sp();return[
+["Chicken thighs",`${z.lb} lb`,"boneless, skinless"],
+["Rigatoni",z.pasta,z.pastaNote],
+["Hot cherry peppers",`${P}`,"seeded and chopped"],
+["Cherry pepper brine",`${B} Tbsp`,"straight from the jar"],
+["Crushed tomatoes",z.tom,z.tomNote],
+["Heavy cream",z.cream,""],
+["Pecorino Romano",z.pec,"freshly grated"],
+["Bell peppers",z.bell,z.bellNote],
+["Yellow onion",z.onion,z.onionNote],
+["Garlic",`${z.gS+z.gB} cloves`,`${z.gS} for sauce, ${z.gB} for bread`],
+["Butter",`${z.butS+z.butB} Tbsp`,`${z.butS} for sauce, ${z.butB} for bread`],
+["Olive oil",`${oil(z.oil*2)} Tbsp`,`${oil(z.oil)} to sear the chicken, ${oil(z.oil)} for the peppers`],
 ["Red pepper flakes",flakes(),""],
-["Fresh basil",two("a handful","2 handfuls"),"torn at the very end"],
-["Italian bread",two("half a loaf","1 loaf"),"split lengthwise"],
+["Fresh basil",z.basil,"torn at the very end"],
+["Italian bread",z.bread,"split lengthwise"],
 ["Kosher salt & pepper","to taste","plus a big spoonful for the water"]]};
-const tasks=()=>{const m=st.m,[P]=sp();return[
-["t1","Oven and water",`Heat the oven to 425°F. Fill your biggest pot with water and set it on high, lid on. When it boils, salt it like the sea.`],
-["t2","Chicken",`Cut ${q(m)} lb of thighs into 1-inch pieces and pat them dry. Toss on a foil-lined sheet pan with ${m} Tbsp olive oil, ${q(.5*m)} tsp kosher salt, black pepper and a pinch of pepper flakes. Wash the board and your hands.`],
-["t3","Pepper and onion",`Slice ${two("the bell pepper","both bell peppers")} into thin strips. Dice ${two("half the onion and wrap the rest","the onion")}.`],
-["t4","Garlic",`Mince ${2*m} cloves for the sauce. Grate or finely mince ${two("1 more","2 more")} for the garlic bread and keep it separate.`],
-["t5","Cherry peppers",`Pull ${P*m} hot cherry peppers from the jar, cut off the stems, scoop out the seeds and chop. Keep the jar handy: you'll want the brine. If your fingers burn, don't touch your eyes.`],
-["t6","Cheese, butter, bread",`Grate ${q(.75*m)} cup Pecorino. Leave ${3*m} Tbsp butter out to soften. Split the bread lengthwise. Pick the basil leaves but don't tear them yet.`]]};
-const steps=()=>{const m=st.m,[P,B]=sp();return[
-{t:"Chicken into the oven",who:"nonna",b:`Spread the seasoned chicken in one layer on the sheet pan and slide it into the 425°F oven. Roast until browned at the edges and 165°F inside.`,c:[["Chicken",`${q(m)} lb`]],tm:[["Chicken",two(18,22)]],tip:"One layer, tesoro. Crowded chicken steams instead of roasting. Start the timer and let's get the sauce going."},
-{t:"Peppers and onion",who:"rino",b:`Set a large, deep skillet over medium heat. Melt ${2*m} Tbsp butter with ${m} Tbsp olive oil, then add the pepper strips, onion and a pinch of salt. Stir now and then until soft and sweet.`,c:[["Butter",`${2*m} Tbsp`],["Olive oil",`${m} Tbsp`],["Bell pepper",`${m}`],["Onion",q(.5*m)]],tm:[["Peppers & onion",7]],tip:"Soft, not crispy. You want them sweet and slumpy so they melt into the sauce. Check the water pot too!"},
-{t:"Garlic and the heat",who:"pepe",b:`Stir in the garlic, the chopped cherry peppers and ${flakes()} of pepper flakes. Cook just until it smells amazing, about a minute. Don't let the garlic brown.`,c:[["Garlic",`${2*m} cloves`],["Cherry peppers",`${P*m}`],["Pepper flakes",flakes()]],tm:[["Garlic",1]],tip:null},
-{t:"Simmer the sauce",who:"nonna",b:`Pour in the crushed tomatoes and ${B*m} Tbsp of cherry pepper brine. Bring it to a bubble, then turn it down to low and let it simmer, stirring once or twice.`,c:[["Crushed tomatoes",two("1¾ cups","28 oz")],["Brine",`${B*m} Tbsp`]],tm:[["Sauce simmer",10]],tip:"Taste it now. Want more zip? Another splash of brine. Too sharp? A little pat of butter calms it down."},
-{t:"Rigatoni in",who:"rino",b:`The water should be at a rolling boil and salted. Add ${q(.5*m)} lb rigatoni and cook 1 minute less than the box says, usually about 11. Before you drain, scoop out a full mug of pasta water.`,c:[["Rigatoni",`${q(.5*m)} lb`]],tm:[["Rigatoni",11]],tip:"That's me! Save a mug of the starchy water. It's the secret to a glossy sauce, and everyone forgets it."},
-{t:"Garlic bread",who:"rino",b:`When the chicken is done, take it out and leave the oven on. Mash ${3*m} Tbsp soft butter with the grated garlic, a pinch of salt and a spoonful of Pecorino. Spread it on the split bread and bake 8 minutes, then broil 1 minute for color.`,c:[["Butter",`${3*m} Tbsp`],["Garlic",`${m} clove${m>1?"s":""}`],["Pecorino","1 spoonful"]],tm:[["Garlic bread",8],["Broil",1]],tip:"Stand right there for the broil. Sixty seconds goes from golden to charcoal real fast."},
-{t:"Make it creamy",who:"nonna",b:`Turn the sauce to low. Stir in ${q(.5*m)} cup heavy cream, then ${q(.5*m)} cup Pecorino, until smooth and blush pink. Tip in the roasted chicken and all its pan juices.`,c:[["Cream",`${q(.5*m)} cup`],["Pecorino",`${q(.5*m)} cup`],["Chicken","all of it"]],tm:[],tip:"Low heat with the cream. If it boils hard it can split. Gentle, like stirring a love letter."},
-{t:"Toss and finish",who:"pepe",b:`Drain the rigatoni and add it to the sauce. Toss for a minute or two, adding splashes of pasta water until every tube is glossy. Taste for salt. Off the heat, tear in the basil and shower with Pecorino.`,c:[["Pasta water","a few splashes"],["Basil",two("a handful","2 handfuls")],["Pecorino","the rest"]],tm:[],tip:"Every ridge, every tube, sauce inside and out. Then plates, candles, and Buon Natale!"}]};
+const tasks=()=>{const z=Z(),[P]=sp();return[
+["t1","Oven and water",`Heat the oven to 425°F for the garlic bread. Fill your biggest pot with water and set it on high, lid on. When it boils, salt it like the sea.`],
+["t2","Chicken",`Cut ${z.lb} lb of thighs into 1-inch pieces and pat them very dry with paper towels (dry chicken browns, wet chicken steams). Season all over with ${z.salt} kosher salt and black pepper. Wash the board and your hands.`],
+["t3","Peppers and onion",`Slice the ${st.m==1.5?"green and yellow bell peppers":"bell pepper"+(z.bell==="1"?"":"s")} into thin strips. Dice ${z.onion==="1"?"the whole onion":"half the onion and wrap the rest"}.`],
+["t4","Garlic",`Mince ${z.gS} cloves for the sauce. Grate or finely mince ${z.gB} more for the garlic bread and keep it separate.`],
+["t5","Cherry peppers",`Pull ${P} hot cherry peppers from the jar, cut off the stems, scoop out the seeds and chop. Keep the jar handy: you'll want the brine. If your fingers burn, don't touch your eyes.`],
+["t6","Cheese, butter, bread",`Grate ${z.pec} Pecorino. Leave ${z.butB} Tbsp butter out to soften. Split the bread lengthwise. Pick the basil leaves but don't tear them yet.`]]};
+const steps=()=>{const z=Z(),[P,B]=sp();return[
+{t:"Sear the chicken",who:"nonna",b:`Heat ${oil(z.oil)} Tbsp olive oil in a large, deep skillet over medium-high until it shimmers. Add the chicken in a single layer${z.batches==="two batches"?", in two batches so the pan isn't crowded":""}. Leave it alone for 3 minutes to brown, then stir and cook until golden and 165°F inside, about 7 minutes per batch. Move it to a plate. Keep the browned bits in the pan: that's flavor.`,c:[["Olive oil",`${oil(z.oil)} Tbsp`],["Chicken",`${z.lb} lb`]],tm:[["Chicken",z.sear]],tip:z.batches==="two batches"?"Two batches, tesoro. If the chicken is crowded it steams and turns grey. Start the timer again for the second batch.":"One layer and don't touch it. Let it get a golden crust before you stir."},
+{t:"Peppers and onion",who:"rino",b:`Turn the heat to medium. In the same pan, melt ${z.butS} Tbsp butter with ${oil(z.oil)} Tbsp olive oil, then add the pepper strips, onion and a pinch of salt. Scrape up the browned chicken bits as they cook. Stir now and then until soft and sweet.`,c:[["Butter",`${z.butS} Tbsp`],["Olive oil",`${oil(z.oil)} Tbsp`],["Bell peppers",z.bell],["Onion",z.onion]],tm:[["Peppers & onion",8]],tip:"Soft, not crispy. You want them sweet and slumpy so they melt into the sauce. Check the water pot too!"},
+{t:"Garlic and the heat",who:"pepe",b:`Stir in the garlic, the chopped cherry peppers and ${flakes()} of pepper flakes. Cook just until it smells amazing, about a minute. Don't let the garlic brown.`,c:[["Garlic",`${z.gS} cloves`],["Cherry peppers",`${P}`],["Pepper flakes",flakes()]],tm:[["Garlic",1]],tip:null},
+{t:"Simmer the sauce",who:"nonna",b:`Pour in ${z.tom} crushed tomatoes (${z.tomNote}) and ${B} Tbsp of cherry pepper brine. Bring it to a bubble, then turn it down to low and let it simmer, stirring once or twice.`,c:[["Crushed tomatoes",z.tom],["Brine",`${B} Tbsp`]],tm:[["Sauce simmer",10]],tip:"Taste it now. Want more zip? Another splash of brine. Too sharp? A little pat of butter calms it down."},
+{t:"Rigatoni in",who:"rino",b:`The water should be at a rolling boil and salted. Add ${z.pasta} rigatoni and cook 1 minute less than the box says, usually about 11. Before you drain, scoop out a full mug of pasta water.`,c:[["Rigatoni",z.pasta]],tm:[["Rigatoni",11]],tip:"That's me! Save a mug of the starchy water. It's the secret to a glossy sauce, and everyone forgets it."},
+{t:"Garlic bread",who:"rino",b:`While the pasta cooks, mash ${z.butB} Tbsp soft butter with the grated garlic, a pinch of salt and a spoonful of Pecorino. Spread it on the split bread and bake at 425°F for 8 minutes, then broil 1 minute for color.`,c:[["Butter",`${z.butB} Tbsp`],["Garlic",`${z.gB} clove${z.gB>1?"s":""}`],["Pecorino","1 spoonful"]],tm:[["Garlic bread",8],["Broil",1]],tip:"Stand right there for the broil. Sixty seconds goes from golden to charcoal real fast."},
+{t:"Make it creamy",who:"nonna",b:`Turn the sauce to low. Stir in ${z.cream} heavy cream, then ${z.pecSauce} Pecorino, until smooth and blush pink. Tip the seared chicken back in with all the juices from the plate.`,c:[["Cream",z.cream],["Pecorino",z.pecSauce],["Chicken","all of it"]],tm:[],tip:"Low heat with the cream. If it boils hard it can split. Gentle, like stirring a love letter."},
+{t:"Toss and finish",who:"pepe",b:`Drain the rigatoni and add it to the sauce. Toss for a minute or two, adding splashes of pasta water until every tube is glossy. Taste for salt. Off the heat, tear in the basil and shower with the rest of the Pecorino.`,c:[["Pasta water","a few splashes"],["Basil",z.basil],["Pecorino","the rest"]],tm:[],tip:"Every ridge, every tube, sauce inside and out. Then plates, candles, and Buon Natale!"}]};
 const pepeTalk={mild:"Mild? I'm practically a bell pepper over here. Still tasty, I promise.",med:"Medium is the sweet spot. A warm little kick, nobody cries.",hot:"Utica hot! Bold choice. Keep something cold to drink close by."};
 const quips={nonna:["Mangia, mangia!","More cheese is never the wrong answer.","Taste as you go, tesoro.","Wooden spoon only. Metal scratches and it's bad luck.","Buon Natale, my loves!"],rino:["Ridges hold the sauce. That's my whole thing.","Al dente, please. I have a reputation.","Ho ho ho... and pasta.","Don't forget my pasta water!"],pepe:()=>[pepeTalk[st.spice],"Who put me in a hat?","I'm small but I'm the main character.","Jingle bells, pepper smells..."]};
 
@@ -478,7 +486,7 @@ let wakeLock=null;
 const askWake=async()=>{try{if(navigator.wakeLock&&!wakeLock){wakeLock=await navigator.wakeLock.request("screen");$("wake").textContent="Screen will stay awake while you cook.";wakeLock.addEventListener("release",()=>{wakeLock=null})}}catch(e){$("wake").textContent="Tip: set the iPad's Auto-Lock to Never while you cook so the screen stays on."}};
 const addTimer=(label,mn)=>{st.timers=st.timers.filter(t=>t.label!==label);st.timers.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),label,dur:mn*60000,end:Date.now()+mn*60000,fired:false});save();askWake();renderCook()};
 let ringing=null;
-const alarm=t=>{const msgs={Chicken:"Chicken's out! Check for 165°F, then on to the garlic bread.",Rigatoni:"Pasta time's up. Scoop a mug of pasta water, then drain.","Garlic bread":"Bread's golden. Broil 1 minute if you want more color.",Broil:"Pull the bread now before it burns!","Sauce simmer":"Sauce has simmered. Give it a taste.","Peppers & onion":"Peppers and onion should be soft. Time for garlic.",Garlic:"Garlic's fragrant. Tomatoes in!"};
+const alarm=t=>{const msgs={Chicken:"Chicken batch is done. Check it's 165°F inside, then onto a plate. Second batch? Start the timer again.",Rigatoni:"Pasta time's up. Scoop a mug of pasta water, then drain.","Garlic bread":"Bread's golden. Broil 1 minute if you want more color.",Broil:"Pull the bread now before it burns!","Sauce simmer":"Sauce has simmered. Give it a taste.","Peppers & onion":"Peppers and onion should be soft. Time for garlic.",Garlic:"Garlic's fragrant. Tomatoes in!"};
 $("aT").textContent=`${t.label} is ready`;$("aP").textContent=msgs[t.label]||"Timer's done!";
 $("aArt").innerHTML=(t.label==="Rigatoni"||t.label==="Garlic bread"||t.label==="Broil"?rino:nonna)();$("alarm").hidden=false;ding();
 let n=0;clearInterval(ringing);ringing=setInterval(()=>{if(++n>5)return clearInterval(ringing);ding()},3500)};
@@ -494,7 +502,7 @@ document.addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")r
 if(c.dataset.k==="shop"){shop[c.id]=c.checked;updShop()}else{st.prep[c.id]=c.checked;updPrep()}
 save();if(c.checked){const r=c.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2);pop()}});
 $("resetShop").addEventListener("click",()=>{for(const k in shop)delete shop[k];save();renderShop()});
-const segs=()=>{for(const b of $("serv").children)b.setAttribute("aria-pressed",+b.dataset.v===st.m);for(const b of $("spice").children)b.setAttribute("aria-pressed",b.dataset.v===st.spice);document.documentElement.dataset.spice=st.spice};
+const segs=()=>{for(const b of $("serv").children)b.setAttribute("aria-pressed",+b.dataset.v===+st.m);for(const b of $("spice").children)b.setAttribute("aria-pressed",b.dataset.v===st.spice);document.documentElement.dataset.spice=st.spice};
 $("serv").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.m=+b.dataset.v;save();all()});
 $("spice").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.spice=b.dataset.v;save();all();document.querySelectorAll("#cast .pepe").forEach(p=>{p.classList.remove("hop");void p.getBoundingClientRect();p.classList.add("hop")});pop()});
 const go=i=>{const n=steps().length;st.step=Math.max(0,Math.min(n-1,i));save();renderCook();$("step").scrollIntoView({block:"nearest",behavior:"smooth"})};
@@ -513,7 +521,7 @@ const VIEWS=["shop","prep","cook","dinner"];
 const show=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:st.view;st.view=v;save();
 for(const x of VIEWS)$("v-"+x).hidden=x!==v;
 for(const a of document.querySelectorAll("nav a"))a.toggleAttribute("aria-current",a.dataset.v===v),a.dataset.v===v&&a.setAttribute("aria-current","page");
-$("leftover").textContent=st.m===1?"Half a box of rigatoni, half a can of crushed tomatoes, most of the cherry pepper jar and half an onion. That's most of a second pasta night already.":"Most of the cherry pepper jar and some Pecorino. Cherry peppers are great on sandwiches and pizza.";
+$("leftover").textContent=({"1":"Half a box of rigatoni, half a can of crushed tomatoes, most of the cherry pepper jar and half an onion. That's most of a second pasta night already.","1.5":"A quarter box of rigatoni, a little crushed tomato, half a head of garlic and the rest of the cherry peppers. Those peppers are great on sandwiches and pizza.","2":"Some cherry peppers and Pecorino. Cherry peppers are great on sandwiches and pizza."})[String(st.m)];$("feeds").textContent=Z().feeds;
 if(v==="cook")askWake()};
 const all=()=>{segs();renderShop();renderPrep();renderCook();show()};
 addEventListener("hashchange",()=>{show();scrollTo({top:document.querySelector("nav").offsetTop,behavior:"smooth"})});
