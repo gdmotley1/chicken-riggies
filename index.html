@@ -499,10 +499,13 @@ const SCALE=[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6,N.G6];
 let combo=0,comboT=0;
 /* grocery list plays Jingle Bells, one note per tap. [note, 1 = long note gets a sleigh shake, 2 = the big finish] */
 const JB=(()=>{const E=659,G=784,C=523,D=587,F=698;return[[E],[E],[E,1],[E],[E],[E,1],[E],[G],[C],[D],[E,1],[F],[F],[F],[F],[F],[E],[E],[E],[E],[E],[D],[D],[E],[D,1],[G,1],[E],[E],[E,1],[E],[E],[E,1],[E],[G],[C],[D],[E,1],[F],[F],[F],[F],[F],[E],[E],[E],[E],[G],[G],[F],[D],[C,2]]})();
+/* silver bell: a small, bright metal bell. Inharmonic partials plus a detuned twin so it shimmers as it rings. */
+const SILVER=[1760,1976,2093,2349,2637];
+const silver=(f,t=0,v=.2)=>{[[1,1,2.2],[1.003,.6,2.2],[2.32,.42,1.3],[4.25,.22,.7],[6.63,.12,.4],[9.1,.06,.22]].forEach(([r,g,d])=>{if(f*r<15000)tone(f*r,t,d,v*g)})};
 const sfx={
 song(){const i=(st.songI||0)%JB.length,[f,acc]=JB[i];st.songI=i+1;if(!on())return;bell(f,0,.26);glock(f*2,0,.07);if(acc===1)sleigh(.02,.5,.34);if(acc===2){[523,659,784,1047].forEach((n,k)=>bell(n,.35+k*.09,.16));sleigh(.2,1.4,.45)}},
-check(){if(!on())return;const now=Date.now();combo=now-comboT<2500?combo+1:0;comboT=now;sleigh(0,.32,.32);glock(SCALE[Math.min(combo,SCALE.length-1)],.02,.2)},
-uncheck(){if(!on())return;glock(N.C5/2,0,.12)},
+check(){if(!on())return;const a=SILVER[Math.floor(Math.random()*SILVER.length)],b=SILVER[Math.floor(Math.random()*SILVER.length)];silver(a,0,.2);silver(b,.09,.11)},
+uncheck(){if(!on())return;silver(SILVER[0]*.75,0,.08)},
 tab(){if(!on())return;glock(N.G5,0,.13);glock(N.C6,.07,.11)},
 tap(){if(!on())return;glock(N.E6,0,.1)},
 step(){if(!on())return;[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>glock(f,i*.08,.18));sleigh(.05,.45,.3)},
